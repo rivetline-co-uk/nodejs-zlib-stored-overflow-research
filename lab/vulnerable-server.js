@@ -1,7 +1,7 @@
 // vulnerable-server.js — lab target for the FORCE_STORED deflate pending-buffer overflow.
-// An ordinary HTTP server that compresses request bodies with a zlib built via
-// lab/build-zlib.sh (stock source + the upstream -DFORCE_STORED test hook). Run with
-// LD_LIBRARY_PATH pointing at the built library; see README.md.
+// An instrumented, loopback-only HTTP lab harness that uses a zlib built via
+// lab/build-zlib.sh (stock source + the upstream -DFORCE_STORED test hook). Its /pwn
+// handler deliberately contains the grooming, corruption and trigger logic; see README.md.
 //
 // Exploit chain in one POST /pwn:
 //   walk:   uninitialized allocUnsafeSlow chunks -> libc base + predicted context address

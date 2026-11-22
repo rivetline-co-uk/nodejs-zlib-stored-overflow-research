@@ -21,7 +21,7 @@ reachable). Treat this as an exploit-engineering study, not an advisory.
 
 - `lab/build-zlib.sh` — fetch stock zlib 1.4, build it with `-DFORCE_STORED` (no patch).
 - `lab/vulnerable-server.js` — loopback-only HTTP target; `POST /pwn` runs the full chain.
-- `exploit.py` — the attacker client: `python3 exploit.py http://127.0.0.1:19444`.
+- `exploit.py` — the external trigger and proof-verification client: `python3 exploit.py http://127.0.0.1:19444`.
 - `gdb/deflateEnd-hijack.gdb` — observes the hijacked `zfree(opaque)` call at teardown.
 - `media/` — evidence captures referenced by the article.
 
@@ -36,14 +36,15 @@ $ LD_LIBRARY_PATH=lab/zlib-force/install/lib LAB_PORT=19444 \
       node lab/vulnerable-server.js &
 $ python3 exploit.py http://127.0.0.1:19444
 attempt 1: no success this pass (walk); retrying in-process
-attempt 2: remote code execution confirmed
+attempt 2: target-side code execution confirmed
 victim id output, returned in the HTTP response:
 uid=1000(adrian) gid=1000(adrian) groups=...
 ```
 
-`exploit.py` works purely from the HTTP interface: it sends the trigger and parses the
-response. The chain is heap-grooming based and intentionally uses no determinism knobs, so
-an individual attempt can miss; the client retries in-process, and a fresh target process
+`exploit.py` uses only the HTTP interface, but only as a trigger and proof verifier: it invokes
+the server-side lab handler and parses the response; it does not deliver the grooming, corruption
+or control-flow stages. The chain is heap-grooming based and intentionally uses no determinism
+knobs, so an individual attempt can miss; the client retries in-process, and a fresh target process
 succeeds roughly half to two-thirds of the time in our measurements. If the target process
 dies (a missed groom corrupts the wrong neighbour), restart it and run again.
 
