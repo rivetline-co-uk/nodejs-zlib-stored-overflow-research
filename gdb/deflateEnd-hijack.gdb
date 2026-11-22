@@ -7,6 +7,10 @@ set pagination off
 set breakpoint pending on
 set environment LD_LIBRARY_PATH=lab/zlib-force/install/lib
 set environment LAB_PORT=19444
+# A missed groom crashes the inferior; let fatal signals kill it so the session
+# ends (and the capture completes) instead of waiting at a signal stop.
+handle SIGSEGV nostop noprint pass
+handle SIGABRT nostop noprint pass
 
 python
 import gdb
@@ -36,3 +40,4 @@ gdb.events.new_objfile.connect(on_objfile)
 end
 
 run
+quit
