@@ -1,11 +1,15 @@
 # Exploiting a zlib pending-buffer overflow in Node.js without cheating the heap
 
-Research package accompanying the Rivetline article. It demonstrates a deliberately
+It demonstrates target-side code execution invoked through an HTTP lab endpoint for a deliberately
 introduced deflate pending-buffer overflow — stock zlib 1.4 built with the upstream
 `FORCE_STORED` compile-time test hook, which has shipped in zlib's `trees.c` for decades —
-taken to remote code execution over HTTP against a Node.js target, under fully default
-process settings (default libuv thread pool, no `--expose-gc`), with every address derived
-from an in-band leak oracle.
+under fully default process settings (default libuv thread pool, no `--expose-gc`), with every
+address derived from an in-band leak oracle.
+
+The current server-side `POST /pwn` handler contains the grooming, corruption and trigger logic;
+`exploit.py` only invokes that handler and verifies the returned proof. This is therefore an
+exploit-engineering harness that proves primitive-to-control-flow conversion, not yet an
+attacker-only production-style remote exploit.
 
 **This is not a stock zlib or Node.js vulnerability.** The overflow exists only because the
 library is built with `FORCE_STORED` (deflate always emits stored blocks), and only when the
